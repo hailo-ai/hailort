@@ -408,11 +408,15 @@ hailo_status VDeviceClient::start_listener_thread(VDeviceIdentifier identifier)
         return HAILO_SUCCESS;
     }
 
+    // Set the flag before creating the thread: listener_run_in_thread() returns silently if it reads false.
+    m_is_listener_thread_running = true;
     m_cb_listener_thread = make_unique_nothrow<AsyncThread<hailo_status>>("SVC_LISTENER", [this, identifier] () {
         return this->listener_run_in_thread(identifier);
     });
+    if (nullptr == m_cb_listener_thread) {
+        m_is_listener_thread_running = false;
+    }
     CHECK_NOT_NULL(m_cb_listener_thread, HAILO_OUT_OF_HOST_MEMORY);
-    m_is_listener_thread_running = true;
 
     return HAILO_SUCCESS;
 }
